@@ -225,7 +225,7 @@ void RESTServer::routeRequest(http_request& request) {
 				error() << "Unexpected JSON exception in RESTAPITask: " << e.what();
 				request.reply(status_codes::BadGateway, U("Unexpected JSON exception handling request."));
 			} catch (...) {
-#if defined(__clang__) || defined(__GNUC__) || defined(__GNUG__)
+#if (defined(__clang__) || defined(__GNUC__) || defined(__GNUG__)) && !defined(PLATFORM_WIN)
 				error() << endpointKey << ": Uncaptured exception in RESTAPITask: " << __cxxabiv1::__cxa_current_exception_type()->name();
 #else
 				error() << endpointKey << ": Uncaptured exception in RESTAPITask";

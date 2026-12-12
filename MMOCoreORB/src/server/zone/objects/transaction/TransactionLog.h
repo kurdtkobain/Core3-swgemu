@@ -178,15 +178,15 @@ public:
 			}
 	}
 
-	TransactionLog(SceneObject* src, TrxCode code, uint amount, bool isCash = true, CAPTURE_CALLER_DECLARE)
+	TransactionLog(SceneObject* src, TrxCode code, uint32 amount, bool isCash = true, CAPTURE_CALLER_DECLARE)
 		: TransactionLog(src, nullptr, code, amount, isCash, file, function, line) {
 	}
 
-	TransactionLog(TrxCode code, SceneObject* dst, uint amount, bool isCash = true, CAPTURE_CALLER_DECLARE)
+	TransactionLog(TrxCode code, SceneObject* dst, uint32 amount, bool isCash = true, CAPTURE_CALLER_DECLARE)
 		: TransactionLog((SceneObject*)nullptr, dst, code, amount, isCash, file, function, line) {
 	}
 
-	TransactionLog(uint64 srcObjectID, TrxCode code, uint amount, bool isCash = true, CAPTURE_CALLER_DECLARE);
+	TransactionLog(uint64 srcObjectID, TrxCode code, uint32 amount, bool isCash = true, CAPTURE_CALLER_DECLARE);
 
 	TransactionLog(CreditObject* creditObject, SceneObject* dst, TrxCode code, int amount, bool isCash = true, CAPTURE_CALLER_DECLARE);
 

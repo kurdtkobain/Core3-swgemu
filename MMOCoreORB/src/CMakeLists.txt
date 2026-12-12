@@ -92,14 +92,15 @@ if(ENABLE_ODB)
 endif(ENABLE_ODB)
 
 # Export symbols to the dynamic table so backtrace_symbols() resolves function names,
-# without it StackTrace::toStringData() only yields raw binary offsets
-if(ENABLE_EXPORTED_SYMBOLS)
+# without it StackTrace::toStringData() only yields raw binary offsets.
+# This is an ELF concept; Windows uses PDB symbols instead.
+if(ENABLE_EXPORTED_SYMBOLS AND NOT WIN32)
 	set_target_properties(core3 PROPERTIES ENABLE_EXPORTS ON)
 
 	if(ENABLE_ODB)
 		set_target_properties(odb3 PROPERTIES ENABLE_EXPORTS ON)
 	endif(ENABLE_ODB)
-endif(ENABLE_EXPORTED_SYMBOLS)
+endif(ENABLE_EXPORTED_SYMBOLS AND NOT WIN32)
 
 if(COMPILE_TESTS)
 	add_dependencies(core3 idlobjects)

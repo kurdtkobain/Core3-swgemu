@@ -724,9 +724,9 @@ void ComponentAnalysisToolImplementation::createSchematic(CreatureObject* player
 		return;
 	}
 
-	uint schematicMask = fragmentObject->getFragmentBitmask();
-	uint schematicCRC = fragmentObject->getTargetSchematic();
-	uint schematicCount = fragmentObject->getTotalFragments();
+	uint32 schematicMask = fragmentObject->getFragmentBitmask();
+	uint32 schematicCRC = fragmentObject->getTargetSchematic();
+	uint32 schematicCount = fragmentObject->getTotalFragments();
 
 	int componentCount = getContainerObjectsSize();
 

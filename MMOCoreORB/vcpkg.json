@@ -1,0 +1,32 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "core3",
+  "version-string": "1.0.0",
+  "description": "SWGEmu Core3 server (MMOCoreORB)",
+  "builtin-baseline": "d29e8309d1cf7a7cb6998a935b2ac5b1958a7432",
+  "dependencies": [
+    "boost-program-options",
+    "libmysql",
+    "lua",
+    "openssl",
+    "pthreads",
+    "zlib"
+  ],
+  "features": {
+    "boost-lockfree": {
+      "description": "Use Boost.Lockfree for the concurrent queues instead of the vendored moodycamel queue",
+      "dependencies": [
+        "boost-lockfree"
+      ]
+    }
+  },
+  "default-features": [
+    "boost-lockfree"
+  ],
+  "overrides": [
+    {
+      "name": "lua",
+      "version": "5.3.5#6"
+    }
+  ]
+}

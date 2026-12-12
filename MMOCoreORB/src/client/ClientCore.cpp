@@ -631,7 +631,11 @@ void ClientCoreOptions::loadEnvFile(const String& filename) {
 			if (tokenizer.hasMoreTokens()) {
 				String value;
 				tokenizer.finalToken(value);
+#ifdef PLATFORM_WIN
+				_putenv_s(key.toCharArray(), value.toCharArray());
+#else
 				setenv(key.toCharArray(), value.toCharArray(), 1);
+#endif
 			}
 		}
 	}

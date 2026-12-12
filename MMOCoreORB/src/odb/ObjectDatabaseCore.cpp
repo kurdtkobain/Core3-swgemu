@@ -7,6 +7,7 @@
 #include "ObjectDatabaseCore.h"
 #include "conf/ConfigManager.h"
 #include <fstream>
+#include <sstream>
 #include <thread>
 
 #include "server/zone/objects/creature/CreatureObject.h"
@@ -49,7 +50,9 @@ int main(int argc, char* argv[]) {
 	}
 
 
+#ifndef PLATFORM_WIN
 	pthread_exit(0);
+#endif
 
 	return 0;
 }
@@ -73,12 +76,17 @@ void ObjectDatabaseCore::initialize() {
 
 	static SignalCallbackTranslator<ODB3SignalHandler<SIGSEGV>> segException;
 	static SignalCallbackTranslator<ODB3SignalHandler<SIGABRT>> abortException;
+#ifndef PLATFORM_WIN
+	// SIGKILL, SIGHUP, SIGQUIT and SIGBUS do not exist in the MSVC CRT
 	static SignalCallbackTranslator<ODB3SignalHandler<SIGKILL>> killException;
+#endif
 	static SignalCallbackTranslator<ODB3SignalHandler<SIGINT>> intException;
 	static SignalCallbackTranslator<ODB3SignalHandler<SIGILL>> illException;
+#ifndef PLATFORM_WIN
 	static SignalCallbackTranslator<ODB3SignalHandler<SIGHUP>> hupException;
 	static SignalCallbackTranslator<ODB3SignalHandler<SIGQUIT>> quitException;
 	static SignalCallbackTranslator<ODB3SignalHandler<SIGBUS>> busException;
+#endif
 
 	auto configManager = ConfigManager::instance();
 

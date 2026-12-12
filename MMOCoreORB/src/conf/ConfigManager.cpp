@@ -407,7 +407,7 @@ bool ConfigManager::parseConfigJSON(const JSONSerializationType jsonData, String
 	} catch (...) {
 		StringBuffer err;
 		err << "Uncaptured exception parsing config"
-#if defined(__clang__) || defined(__GNUC__) || defined(__GNUG__)
+#if (defined(__clang__) || defined(__GNUC__) || defined(__GNUG__)) && !defined(PLATFORM_WIN)
 			<< ": " << __cxxabiv1::__cxa_current_exception_type()->name()
 #endif
 			<< ".";
@@ -433,7 +433,7 @@ bool ConfigManager::parseConfigJSON(const String& jsonString, String& errorMessa
 	} catch (...) {
 		StringBuffer err;
 		err << "Uncaptured exception parsing config"
-#if defined(__clang__) || defined(__GNUC__) || defined(__GNUG__)
+#if (defined(__clang__) || defined(__GNUC__) || defined(__GNUG__)) && !defined(PLATFORM_WIN)
 			<< ": " << __cxxabiv1::__cxa_current_exception_type()->name()
 #endif
 			<< ".";

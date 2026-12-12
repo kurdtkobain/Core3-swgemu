@@ -57,7 +57,7 @@ TransactionLog::TransactionLog(SceneObject* src, SceneObject* dst, TrxCode code,
 	initializeCreditsCommon(src, dst, code, amount, isCash);
 }
 
-TransactionLog::TransactionLog(uint64 srcObjectID, TrxCode code, uint amount, bool isCash, CAPTURE_CALLER_ARGS) {
+TransactionLog::TransactionLog(uint64 srcObjectID, TrxCode code, uint32 amount, bool isCash, CAPTURE_CALLER_ARGS) {
 	if (!isEnabled()) {
 		return;
 	}
@@ -390,7 +390,7 @@ void TransactionLog::catchAndLog(const char* functioName, Function<void()> funct
 	try {
 		function();
 	} catch (...) {
-#if defined(__clang__) || defined(__GNUC__) || defined(__GNUG__)
+#if (defined(__clang__) || defined(__GNUC__) || defined(__GNUG__)) && !defined(PLATFORM_WIN)
 		errorMessage() << __FILE__ << ":" << functioName << " unexpected exception: " << __cxxabiv1::__cxa_current_exception_type()->name();
 #else
 		errorMessage() << __FILE__ << ":" << functioName << " unexpected exception";

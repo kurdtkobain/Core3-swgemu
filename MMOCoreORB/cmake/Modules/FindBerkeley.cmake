@@ -19,7 +19,13 @@ IF (DB_LIBRARIES)
     SET(DB_FIND_QUIETLY_LIB TRUE)
 ENDIF (DB_LIBRARIES)
 
-IF (APPLE)
+IF (WIN32)
+# vcpkg's berkeleydb port installs db.h and libdb48.lib (no CMake package config)
+FIND_PATH(DB_INCLUDE_DIR db.h)
+FIND_LIBRARY(DB_LIBRARIES
+        NAMES libdb48 db
+        )
+ELSEIF (APPLE)
 FIND_PATH(DB_INCLUDE_DIR db.h
         /opt/local/include/db53/
         /usr/local/BerkeleyDB.5.3/include

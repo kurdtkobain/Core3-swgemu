@@ -40,11 +40,7 @@ public:
 
 		int totalPoints = size();
 
-#ifdef PLATFORM_WIN
-		char* incomingAllowed = (char*) _malloca(totalPoints);
-#else
-		Vector<bool> incomingAllowed;
-#endif
+		Vector<char> incomingAllowed;
 		int insertionPoints = totalPoints;
 
 		for (int i = 0; i < totalPoints; ++i) {
@@ -107,10 +103,6 @@ public:
 			if (incomingAllowed.get(i))
 				message->insertByte((byte) VectorMap<String, Reference<PlanetTravelPoint*> >::get(i)->isInterplanetary());
 		}
-
-#ifdef PLATFORM_WIN
-		_freea(incomingAllowed);
-#endif
 
 		runlock();
 	}

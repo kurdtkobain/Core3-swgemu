@@ -36,7 +36,19 @@ IF (MYSQL_LIB)
   SET(MySql_FIND_QUIETLY_LIB TRUE)
 ENDIF (MYSQL_LIB)
 
+IF (WIN32)
+  # vcpkg's libmysql port exports a CMake package
+  FIND_PACKAGE(unofficial-libmysql CONFIG QUIET)
+ENDIF (WIN32)
+
 #-------------- FIND MYSQL_INCLUDE_DIR ------------------
+IF (WIN32 AND TARGET unofficial::libmysql::libmysql)
+  GET_TARGET_PROPERTY(_mysql_include_dir unofficial::libmysql::libmysql INTERFACE_INCLUDE_DIRECTORIES)
+  # vcpkg installs the headers under include/mysql and exports include/;
+  # the code includes <mysql.h> but mysql_com.h includes "mysql/...", so both are needed.
+  SET(MYSQL_INCLUDE_DIR "${_mysql_include_dir}/mysql")
+  SET(MYSQL_INCLUDE_PARENT_DIR "${_mysql_include_dir}")
+ELSE ()
 FIND_PATH(MYSQL_INCLUDE_DIR mysql.h
         /usr/include/mysql
         /usr/local/include/mysql
@@ -53,9 +65,12 @@ FIND_PATH(MYSQL_INCLUDE_DIR mysql.h
 	/usr/local/opt/mysql-client/include/mysql
         $ENV{ProgramFiles}/MySQL/*/include
         $ENV{SystemDrive}/MySQL/*/include)
+ENDIF ()
 
 #----------------- FIND MYSQL_LIB_DIR -------------------
-IF (WIN32)
+IF (WIN32 AND TARGET unofficial::libmysql::libmysql)
+  SET(MYSQL_LIB unofficial::libmysql::libmysql)
+ELSEIF (WIN32)
   # Set lib path suffixes
   # dist = for mysql binary distributions
   # build = for custom built tree
@@ -90,21 +105,30 @@ ELSE (WIN32)
           /opt/mysql/mysql/lib/mysql
 	  /usr/local/opt/mysql-client/lib
           /opt/mysql/lib/mysql)
-ENDIF (WIN32)
+ENDIF ()
 
-IF(MYSQL_LIB)
+IF(MYSQL_LIB AND NOT TARGET unofficial::libmysql::libmysql)
   GET_FILENAME_COMPONENT(MYSQL_LIB_DIR ${MYSQL_LIB} PATH)
-ENDIF(MYSQL_LIB)
+ENDIF()
 
-IF (MYSQL_INCLUDE_DIR AND MYSQL_LIB_DIR)
+IF (MYSQL_INCLUDE_DIR AND MYSQL_LIB)
   SET(MYSQL_FOUND TRUE)
 
   INCLUDE_DIRECTORIES(${MYSQL_INCLUDE_DIR})
-  LINK_DIRECTORIES(${MYSQL_LIB_DIR})
+  IF (MYSQL_INCLUDE_PARENT_DIR)
+    INCLUDE_DIRECTORIES(${MYSQL_INCLUDE_PARENT_DIR})
+  ENDIF()
+  IF (MYSQL_LIB_DIR)
+    LINK_DIRECTORIES(${MYSQL_LIB_DIR})
+  ENDIF()
 
   FIND_LIBRARY(MYSQL_ZLIB zlib PATHS ${MYSQL_LIB_DIR})
   FIND_LIBRARY(MYSQL_TAOCRYPT taocrypt PATHS ${MYSQL_LIB_DIR})
-  SET(MYSQL_CLIENT_LIBS mysqlclient)
+  IF (TARGET unofficial::libmysql::libmysql)
+    SET(MYSQL_CLIENT_LIBS unofficial::libmysql::libmysql)
+  ELSE()
+    SET(MYSQL_CLIENT_LIBS mysqlclient)
+  ENDIF()
   IF (MYSQL_ZLIB)
     SET(MYSQL_CLIENT_LIBS ${MYSQL_CLIENT_LIBS} zlib)
   ENDIF (MYSQL_ZLIB)
@@ -112,9 +136,9 @@ IF (MYSQL_INCLUDE_DIR AND MYSQL_LIB_DIR)
     SET(MYSQL_CLIENT_LIBS ${MYSQL_CLIENT_LIBS} taocrypt)
   ENDIF (MYSQL_TAOCRYPT)
   # Added needed mysqlclient dependencies on Windows
-  IF (WIN32)
+  IF (WIN32 AND NOT TARGET unofficial::libmysql::libmysql)
     SET(MYSQL_CLIENT_LIBS ${MYSQL_CLIENT_LIBS} ws2_32)
-  ENDIF (WIN32)
+  ENDIF ()
 
   if(MYSQL_INCLUDE_DIR AND EXISTS "${MYSQL_INCLUDE_DIR}/mysql_version.h" )
     file( STRINGS "${MYSQL_INCLUDE_DIR}/mysql_version.h"
@@ -146,8 +170,8 @@ IF (MYSQL_INCLUDE_DIR AND MYSQL_LIB_DIR)
     MESSAGE(STATUS "Found MySQL client libraries: ${MYSQL_CLIENT_LIBS}")
   ENDIF (NOT MySql_FIND_QUIETLY_LIB)
 ELSEIF (MySql_FIND_REQUIRED)
-  MESSAGE(FATAL_ERROR "Cannot find MySQL. Include dir: ${MYSQL_INCLUDE_DIR}  library dir: ${MYSQL_LIB_DIR}")
-ENDIF (MYSQL_INCLUDE_DIR AND MYSQL_LIB_DIR)
+  MESSAGE(FATAL_ERROR "Cannot find MySQL. Include dir: ${MYSQL_INCLUDE_DIR}  library: ${MYSQL_LIB}")
+ENDIF (MYSQL_INCLUDE_DIR AND MYSQL_LIB)
 
 MARK_AS_ADVANCED(
   MYSQL_LIB_DIR

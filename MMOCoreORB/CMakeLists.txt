@@ -1,24 +1,40 @@
 # Copyright (C) 2007 <SWGEmu>. All rights reserved.
 # Distribution of this file for usage outside of Core3 is prohibited.
 
-cmake_minimum_required(VERSION 3.7.0 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.13.0 FATAL_ERROR)
 
-find_program(CLANGXX_EXECUTABLE_PATH NAMES clang++)
+if (NOT WIN32)
+	find_program(CLANGXX_EXECUTABLE_PATH NAMES clang++)
 
-if (CLANGXX_EXECUTABLE_PATH)
-	find_program(CMAKE_C_COMPILER clang)
-	find_program(CMAKE_CXX_COMPILER clang++)
-	message(STATUS "Found ${CMAKE_CXX_COMPILER} using clang compiler.")
-	set(LINKER_IS_LLD 1 CACHE INTERNAL "use lld linker")
-	find_program(LLD_EXECUTABLE_PATH NAMES ld.lld)
-	if (LLD_EXECUTABLE_PATH)
-		message(STATUS "Using DWARF4 format with linker ${LLD_EXECUTABLE_PATH}")
-		add_link_options(-fuse-ld=lld  -Wl,--gdb-index)
-		set(CMAKE_CXX_FLAGS_DEBUG "-gdwarf-4")
-    endif()
+	if (CLANGXX_EXECUTABLE_PATH)
+		find_program(CMAKE_C_COMPILER clang)
+		find_program(CMAKE_CXX_COMPILER clang++)
+		message(STATUS "Found ${CMAKE_CXX_COMPILER} using clang compiler.")
+		set(LINKER_IS_LLD 1 CACHE INTERNAL "use lld linker")
+		find_program(LLD_EXECUTABLE_PATH NAMES ld.lld)
+		if (LLD_EXECUTABLE_PATH)
+			message(STATUS "Using DWARF4 format with linker ${LLD_EXECUTABLE_PATH}")
+			add_link_options(-fuse-ld=lld  -Wl,--gdb-index)
+			set(CMAKE_CXX_FLAGS_DEBUG "-gdwarf-4")
+		endif()
+	endif()
 endif()
 
 project(core3 CXX C)
+
+# Windows builds are supported with clang-cl (clang in MSVC compatibility mode) and vcpkg.
+if(WIN32)
+	if (NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR NOT MSVC)
+		message(FATAL_ERROR "Windows builds require clang-cl (clang in MSVC compatibility mode).")
+	endif()
+
+	add_compile_options(/bigobj /utf-8)
+	add_compile_definitions(NOMINMAX _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
+
+	# idlc emits hash enums (negative int constants) used as case labels on
+	# uint32 switch values; clang treats that narrowing as an error.
+	add_compile_options(/clang:-Wno-c++11-narrowing)
+endif()
 
 # Set cpp requirements
 set(CMAKE_CXX_STANDARD 14)
@@ -72,6 +88,7 @@ option(ENABLE_LOCKFREE_BCLIENT_BUFFERS "Enables lock free base client buffers, r
 option(ENABLE_DEV_MODE "Enables developer instrumentation, verbose tracing, and relaxed config validation" OFF)
 option(ENABLE_EXPORTED_SYMBOLS "Exports symbols so logged stack traces name functions instead of raw offsets" ON)
 option(DUMP_ALL_CMAKE_VARIABLES "Prints all cmake variables" OFF)
+option(USE_MOODYCAMEL_QUEUE "Use the vendored moodycamel queue instead of Boost.Lockfree" OFF)
 
 # Set cmake paths
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake/Modules/")
@@ -89,7 +106,13 @@ find_package(MySql REQUIRED)
 #include_directories(${MYSQL_INCLUDE_DIR}) already included in find
 
 # Find berkeley includes and libraries
-find_package(Berkeley REQUIRED)
+if (WIN32 AND EXISTS "${CMAKE_SOURCE_DIR}/utils/engine3/MMOEngine/build/cmake/Modules/BerkeleyDB53.cmake")
+	# Berkeley DB 5.3 is built from source on Windows (see BerkeleyDB53.cmake)
+	include(${CMAKE_SOURCE_DIR}/utils/engine3/MMOEngine/build/cmake/Modules/BerkeleyDB53.cmake)
+	message(STATUS "Berkeley DB 5.3 will be built from source, headers at ${DB_INCLUDE_DIR}")
+else()
+	find_package(Berkeley REQUIRED)
+endif()
 include_directories(${DB_INCLUDE_DIR})
 
 find_package(Java 1.5 COMPONENTS Runtime REQUIRED)
@@ -104,7 +127,7 @@ include_directories(${OPENSSL_INCLUDE_DIR})
 find_package(ZLIB REQUIRED)
 include_directories(${ZLIB_INCLUDE_DIRS})
 
-if (${CMAKE_BUILD_TYPE} STREQUAL "Debug")
+if ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
 	message(STATUS "Compiling with AI debug enabled")
 	add_definitions(-DDEBUG_AI)
 	add_definitions(-DDEBUG_SHIP_AI)
@@ -157,19 +180,14 @@ if(ENABLE_MULTITHREADED_LINKER)
 endif(ENABLE_MULTITHREADED_LINKER)
 
 # Find and set -pthreads
-set(CMAKE_THREAD_PREFER_PTHREAD TRUE)
-set(THREADS_PREFER_PTHREAD_FLAG TRUE)
-find_package(Threads REQUIRED)
-
 if(WIN32)
-	string(TOLOWER ${CMAKE_BUILD_TYPE} E3_BUILD_TYPE)
-
-	if(E3_BUILD_TYPE STREQUAL "debug")
-		set(PTHREAD_LIB_LINK pthreadVCE3d)
-	else()
-		set(PTHREAD_LIB_LINK pthreadVCE3)
-	endif()
+	# PThreads4W provides the pthreads API on Windows (vcpkg port: pthreads)
+	find_package(PThreads4W CONFIG REQUIRED)
+	set(PTHREAD_LIB_LINK PThreads4W::PThreads4W_CXXEXC)
 else()
+	set(CMAKE_THREAD_PREFER_PTHREAD TRUE)
+	set(THREADS_PREFER_PTHREAD_FLAG TRUE)
+	find_package(Threads REQUIRED)
 	set(PTHREAD_LIB_LINK Threads::Threads)
 endif()
 
@@ -198,7 +216,7 @@ endfunction(check_working_cxx_atomics)
 
 check_working_cxx_atomics(HAVE_CXX_ATOMICS_WITHOUT_LIB)
 
-if (NOT HAVE_CXX_ATOMICS_WITHOUT_LIB)
+if (NOT HAVE_CXX_ATOMICS_WITHOUT_LIB AND NOT WIN32)
 	find_package(GccAtomic REQUIRED)
 endif()
 
@@ -249,13 +267,18 @@ if (ENABLE_LOCKFREE_BCLIENT_BUFFERS)
 	add_definitions(-DLOCKFREE_BCLIENT_BUFFERS)
 endif()
 
-find_package(Boost REQUIRED COMPONENTS thread)
+if (USE_MOODYCAMEL_QUEUE)
+	message(STATUS "Using moodycamel concurrent queue")
+	add_definitions(-DE3_USE_MOODYCAMEL_QUEUE)
+else()
+	find_package(Boost REQUIRED)
 
-if(Boost_FOUND)
-    include_directories(${Boost_INCLUDE_DIRS})
+	if(Boost_FOUND)
+		include_directories(${Boost_INCLUDE_DIRS})
+	endif()
 endif()
 
-if (CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+if (NOT MSVC AND (CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU"))
     # Define global build gcc compatible flags to check and add if available
     set(GCCEXTRAFLAGS -Wall
 	-Wextra
@@ -357,11 +380,11 @@ set_property(TARGET core3 PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE
 message(STATUS "Build type: " ${CMAKE_BUILD_TYPE})
 #message(STATUS "Compiler flags:" ${CMAKE_CXX_COMPILE_FLAGS})
 
-if (${CMAKE_BUILD_TYPE} STREQUAL "RelWithDebInfo")
+if ("${CMAKE_BUILD_TYPE}" STREQUAL "RelWithDebInfo")
 	message(STATUS "Compiler cxx release with debug flags: " ${CMAKE_CXX_FLAGS_RELWITHDEBINFO})
-elseif (${CMAKE_BUILD_TYPE} STREQUAL "Release")
+elseif ("${CMAKE_BUILD_TYPE}" STREQUAL "Release")
 	message(STATUS "Compiler cxx release flags: " ${CMAKE_CXX_FLAGS_RELEASE})
-elseif (${CMAKE_BUILD_TYPE} STREQUAL "Debug")
+elseif ("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
 	message(STATUS "Compiler cxx debug flags: " ${CMAKE_CXX_FLAGS_DEBUG})
 endif ()
 #message(STATUS "Compiler cxx min size flags:" ${CMAKE_CXX_FLAGS_MINSIZEREL})

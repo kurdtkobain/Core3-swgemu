@@ -9,6 +9,7 @@
 #define PENDINGTASKSMAP_H_
 
 #include "engine/engine.h"
+#include "system/util/ConcurrentQueue.h"
 
 namespace server {
 namespace zone {
@@ -32,7 +33,7 @@ protected:
 
 	VectorMap<String, Reference<Task*>> taskMap;
 
-	typedef boost::lockfree::queue<Task*, boost::lockfree::fixed_sized<false>> TaskQueue;
+	typedef sys::util::ConcurrentQueue<Task*> TaskQueue;
 	TaskQueue pendingTasks{};
 	AtomicLong pendingTasksSize{};
 

@@ -13,7 +13,11 @@
 #include "server/zone/managers/player/PlayerManager.h"
 
 #include <cstdio>
+#ifdef PLATFORM_WIN
+#include <direct.h>
+#else
 #include <sys/stat.h>
+#endif
 
 ZoneClientSessionImplementation::ZoneClientSessionImplementation(BaseClientProxy* session)
 		:  ManagedObjectImplementation() {
@@ -135,7 +139,11 @@ void ZoneClientSessionImplementation::startPacketLogging(const String& playerNam
 		return;
 	}
 
+#ifdef PLATFORM_WIN
+	_mkdir("log/packets");
+#else
 	mkdir("log/packets", 0755);
+#endif
 
 	Time now;
 

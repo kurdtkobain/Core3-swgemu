@@ -97,10 +97,10 @@ int main(int argc, char* argv[]) {
 #ifdef WITH_SWGREALMS_API
 	// Known bug in cpprestsdk with websockets can't kill the final resolver_service_base thread
 	_exit(ret);
-#else
+#elif !defined(PLATFORM_WIN)
 	pthread_exit(&ret);
 #endif
 
-	return 0;
+	return ret;
 }
 

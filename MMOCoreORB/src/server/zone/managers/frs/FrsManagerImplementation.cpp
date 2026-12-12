@@ -408,7 +408,7 @@ bool FrsManagerImplementation::isBanned(CreatureObject* player) {
 	if (zoneServer == nullptr)
 		return false;
 
-	uint galaxyID = zoneServer->getGalaxyID();
+	uint32 galaxyID = zoneServer->getGalaxyID();
 
 	const GalaxyBanEntry* galaxyBan = account->getGalaxyBan(galaxyID);
 

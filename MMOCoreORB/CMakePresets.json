@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 20,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "windows-clang-cl",
+      "displayName": "Windows clang-cl (x64, vcpkg)",
+      "description": "Build Core3 with clang-cl. Requires VCPKG_ROOT to point at a vcpkg checkout and an x64 Developer Command Prompt.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/windows-clang-cl",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang-cl",
+        "CMAKE_CXX_COMPILER": "clang-cl",
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_TARGET_TRIPLET": "x64-windows",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
+      "name": "windows-clang-cl-debug",
+      "displayName": "Windows clang-cl Debug (x64, vcpkg)",
+      "inherits": "windows-clang-cl",
+      "binaryDir": "${sourceDir}/build/windows-clang-cl-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "windows-clang-cl-moodycamel",
+      "displayName": "Windows clang-cl (x64, vcpkg, moodycamel queue)",
+      "description": "Same as windows-clang-cl but uses the vendored moodycamel queue, so Boost.Lockfree is not installed.",
+      "inherits": "windows-clang-cl",
+      "binaryDir": "${sourceDir}/build/windows-clang-cl-moodycamel",
+      "cacheVariables": {
+        "USE_MOODYCAMEL_QUEUE": "ON",
+        "VCPKG_MANIFEST_NO_DEFAULT_FEATURES": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-clang-cl",
+      "configurePreset": "windows-clang-cl"
+    },
+    {
+      "name": "windows-clang-cl-debug",
+      "configurePreset": "windows-clang-cl-debug"
+    },
+    {
+      "name": "windows-clang-cl-moodycamel",
+      "configurePreset": "windows-clang-cl-moodycamel"
+    }
+  ]
+}
