@@ -39,6 +39,10 @@ Use the `windows-clang-cl-debug` preset for a debug build.
   `utils/engine3/MMOEngine`, see its `WINDOWS.md`).
 - Lua is pinned to 5.3 in `vcpkg.json` (the Lua API used by the server and by
   engine3 targets 5.3).
+- Berkeley DB 5.3.28 is downloaded from Oracle and built from source at
+  configure time (`utils/engine3/MMOEngine/build/cmake/Modules/BerkeleyDB53.cmake`),
+  matching the Berkeley DB version used on Linux so database environments are
+  compatible between platforms.
 - The concurrent queues use Boost.Lockfree by default. Configure with
   `-DUSE_MOODYCAMEL_QUEUE=ON` (or use the `windows-clang-cl-moodycamel`
   preset) to use the vendored moodycamel queue instead, which removes the
@@ -46,8 +50,9 @@ Use the `windows-clang-cl-debug` preset for a debug build.
 - The pthreads API is provided by PThreads4W (vcpkg port `pthreads`), and the
   MySQL client by the `libmysql` port.
 - Unix-only features are compiled out on Windows: the forked child-process
-  watchdog/service mode, the gdb stub, kernel memory protection through
-  multimmap, and `odb3` (unless `ENABLE_ODB` is enabled).
+  watchdog/service mode, the gdb stub, and kernel memory protection through
+  multimmap. `odb3` is not Unix-only, but it is optional (`ENABLE_ODB`) and has
+  not been tested on Windows.
 - At runtime the vcpkg DLL dependencies (Lua, PThreads4W, MySQL, OpenSSL,
   zlib, Boost) must be next to `core3.exe`. vcpkg copies them next to the
   executable in the build directory; copy them to `bin\` together with the

@@ -116,7 +116,7 @@ void StructureManager::loadPlayerStructures(const String& zoneName) {
 
 	auto playerStructuresDatabaseIndex = createSubIndex();
 
-	berkeley::CursorConfig config;
+	engine::db::CursorConfig config;
 	config.setReadUncommitted(true);
 	uint64 zoneHash = zoneName.hashCode();
 

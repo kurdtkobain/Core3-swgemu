@@ -360,8 +360,8 @@ namespace server {
 			int galaxyID;
 			bool enabled;
 
-			ThreadLocal<engine::db::berkeley::BerkeleyDatabase*> walDatabase;
-			engine::db::berkeley::Environment* walEnvironment;
+			ThreadLocal<engine::db::ObjectStoreDatabase*> walDatabase;
+			engine::db::Environment* walEnvironment;
 			String walDbPath;
 			String walEnvPath;
 
@@ -393,7 +393,7 @@ namespace server {
 			inline int getPendingCount() const { return walPendingCount.get(); }
 
 		private:
-			engine::db::berkeley::BerkeleyDatabase* getWALHandle();
+			engine::db::ObjectStoreDatabase* getWALHandle();
 			void appendToWAL(const String& channel, const String& key, const String& payloadJson);
 			void removeFromWAL(const String& channel, const String& key);
 			Vector<Pair<String, String>> getAllPendingFromWAL();

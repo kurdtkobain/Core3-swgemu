@@ -735,7 +735,7 @@ Reference<DistributedObjectStub*> ObjectManager::loadPersistentObject(uint64 obj
 	// only for debugging proposes
 	ObjectInputStream objectData(500);
 
-	if (database->getData(objectID, &objectData, berkeley::LockMode::READ_UNCOMMITED, false, true)) {
+	if (database->getData(objectID, &objectData, engine::db::LockMode::READ_UNCOMMITED, false, true)) {
 		return nullptr;
 	}
 
